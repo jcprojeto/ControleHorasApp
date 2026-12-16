@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Controle de Horas - Máquinas</title>
+<meta name="claude:search" content="Aplicativo de celular para controle de horas e quilômetros de máquinas e veículos. Cadastra operadores e máquinas, registra início e fim de turno com horímetro, odômetro e foto do painel, e gera relatório diário em PDF com totais e fotos.">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--tx:#111827;--mu:#6b7280;--pri:#e3b324;--dk:#111111;--ok:#15803d;--bad:#b91c1c;--bd:#e5e7eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Roboto,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:76px}
+header{background:#000;color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header img{height:34px;width:auto;display:block}
+header h1{color:#e3b324}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:11px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx)}
+textarea{min-height:60px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{font-size:15px;font-weight:600;border:0;border-radius:8px;padding:12px 14px;cursor:pointer;background:var(--dk);color:#fff}
+button.pri{background:var(--pri);color:#1f2a37}
+button.ok{background:var(--ok)}button.bad{background:var(--bad)}
+button.ghost{background:#fff;color:var(--dk);border:1px solid var(--bd)}
+button.sm{padding:7px 10px;font-size:13px}
+.full{width:100%;margin-top:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:8px 2px 10px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:20px}
+nav button.on{color:var(--dk);box-shadow:inset 0 3px 0 var(--pri)}
+.list .it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.list .it:last-child{border-bottom:0}
+.it .grow{flex:1;min-width:0}
+.it b{display:block}.it small{color:var(--mu)}
+.empty{color:var(--mu);text-align:center;padding:18px 0;font-size:14px}
+.photo{border:2px dashed var(--bd);border-radius:10px;padding:10px;text-align:center;color:var(--mu);font-size:14px;cursor:pointer;background:#fafafa}
+.photo img{max-width:100%;max-height:220px;border-radius:6px;display:block;margin:0 auto}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px}
+.b-done{background:#dcfce7;color:#166534}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#eef2ff;color:#3730a3;margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kpi{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px}.kpi small{color:var(--mu);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--mu);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.thumbs{display:flex;gap:6px;margin-top:6px}
+.thumbs img{width:90px;height:70px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:#fff;color:var(--dk);border-radius:0;padding:10px 4px;font-size:14px;border-right:1px solid var(--bd)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--dk);color:#fff}
+.hide{display:none!important}
+.ocr{font-size:13px;margin-top:6px}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:20;display:flex;align-items:center;justify-content:center;padding:10px}
+#viewer img{max-width:100%;max-height:100%}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:50;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+#toast.show{opacity:1}
+.warn{color:var(--bad);font-size:13px;margin-top:6px}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+</style>
+</head>
+<body>
+<header><img src="img/logo.jpg" alt=""><h1>Controle de Horas</h1><small id="hdrDate"></small></header>
+<main>
+
+<!-- ============ APONTAR ============ -->
+<section class="page" id="pg-ap">
+ <div class="card">
+  <h2>Iniciar trabalho</h2>
+  <label>Operador</label><select id="apOp"></select>
+  <label>Máquina que trabalhou</label><select id="apMq"></select>
+  <div class="row">
+   <div><label>Data</label><input type="date" id="apData"></div>
+   <div><label>Hora início</label><input type="time" id="apHi"></div>
+  </div>
+  <label>Obra / local / serviço</label><input id="apObra" placeholder="Ex.: Fazenda Boa Vista - terraplanagem">
+  <div id="apHmBox"><label>Horímetro inicial (horas)</label><input type="number" inputmode="decimal" step="0.1" id="apHmi" placeholder="Ex.: 1520,5"></div>
+  <div id="apKmBox" class="hide"><label>KM inicial (odômetro)</label><input type="number" inputmode="decimal" step="0.1" id="apKmi" placeholder="Ex.: 85320"></div>
+  <label>Foto do painel (horímetro / odômetro)</label>
+  <div class="photo" data-target="apFotoI">📷 Toque para tirar a foto — o app lê o número sozinho</div>
+  <button class="pri full" onclick="iniciar()">▶ Iniciar</button>
+ </div>
+ <div class="card"><h2>Em andamento</h2><div class="list" id="abertos"></div></div>
+ <div class="card"><h2>Encerrados hoje</h2><div class="list" id="hoje"></div></div>
+</section>
+
+<!-- ============ ENCERRAR ============ -->
+<section class="page hide" id="pg-fim">
+ <div class="card">
+  <h2>Encerrar trabalho</h2>
+  <div id="fimInfo" style="font-size:14px;color:var(--mu)"></div>
+  <label>Hora fim</label><input type="time" id="fimHf">
+  <div id="fimHmBox"><label>Horímetro final (horas)</label><input type="number" inputmode="decimal" step="0.1" id="fimHmf"></div>
+  <div id="fimKmBox" class="hide"><label>KM final (odômetro)</label><input type="number" inputmode="decimal" step="0.1" id="fimKmf"></div>
+  <label>Foto do painel final</label>
+  <div class="photo" data-target="fimFoto">📷 Toque para tirar a foto</div>
+  <label>Observações (paradas, manutenção, abastecimento...)</label>
+  <textarea id="fimObs"></textarea>
+  <button class="ok full" onclick="encerrar()">■ Encerrar</button>
+  <button class="ghost full" onclick="go('ap')">Cancelar</button>
+ </div>
+</section>
+
+<!-- ============ TRABALHO ENCERRADO: RELATÓRIO INDIVIDUAL ============ -->
+<section class="page hide" id="pg-ok">
+ <div class="card" style="text-align:center">
+  <div style="font-size:40px">✅</div>
+  <h2 style="margin-bottom:4px">Relatório do trabalho</h2>
+  <div id="okBox" style="text-align:left;margin-top:10px"></div>
+  <button class="pri full" onclick="enviarPDFInd()">📄 Enviar relatório em PDF</button>
+  <button class="full" onclick="enviarTextoInd()">💬 Enviar em texto (WhatsApp)</button>
+  <button class="ghost full" onclick="go('ap')">Voltar</button>
+ </div>
+</section>
+
+<!-- ============ EDITAR ============ -->
+<section class="page hide" id="pg-ed">
+ <div class="card">
+  <h2>Editar apontamento</h2>
+  <label>Operador</label><select id="edOp"></select>
+  <label>Máquina</label><select id="edMq"></select>
+  <div class="row">
+   <div><label>Data</label><input type="date" id="edData"></div>
+   <div><label>Início</label><input type="time" id="edHi"></div>
+   <div><label>Fim</label><input type="time" id="edHf"></div>
+  </div>
+  <label>Obra / local / serviço</label><input id="edObra">
+  <div class="row">
+   <div><label>Horímetro inicial</label><input type="number" inputmode="decimal" step="0.1" id="edHmi"></div>
+   <div><label>Horímetro final</label><input type="number" inputmode="decimal" step="0.1" id="edHmf"></div>
+  </div>
+  <div class="row">
+   <div><label>KM inicial</label><input type="number" inputmode="decimal" step="0.1" id="edKmi"></div>
+   <div><label>KM final</label><input type="number" inputmode="decimal" step="0.1" id="edKmf"></div>
+  </div>
+  <div class="row">
+   <div><label>Foto inicial</label><div class="photo" data-target="edFotoI">📷 Foto</div></div>
+   <div><label>Foto final</label><div class="photo" data-target="edFotoF">📷 Foto</div></div>
+  </div>
+  <label>Observações</label><textarea id="edObs"></textarea>
+  <button class="pri full" onclick="salvarEdicao()">Salvar alterações</button>
+  <div class="row"><button class="bad full" onclick="excluirAp()">Excluir</button><button class="ghost full" onclick="go(voltarPara)">Voltar</button></div>
+ </div>
+</section>
+
+<!-- ============ RELATÓRIO ============ -->
+<section class="page hide" id="pg-rel">
+ <div class="card">
+  <h2>Relatório / Extrato</h2>
+  <div class="seg" id="relAtalhos">
+   <button type="button" data-p="hoje" class="on">Hoje</button>
+   <button type="button" data-p="7">7 dias</button>
+   <button type="button" data-p="mes">Este mês</button>
+   <button type="button" data-p="mesant">Mês passado</button>
+  </div>
+  <div class="row">
+   <div><label>De</label><input type="date" id="relDe" onchange="limparAtalho();renderRel()"></div>
+   <div><label>Até</label><input type="date" id="relAte" onchange="limparAtalho();renderRel()"></div>
+  </div>
+  <div class="row">
+   <div><label>Operador</label><select id="relOp" onchange="renderRel()"></select></div>
+   <div><label>Máquina</label><select id="relMq" onchange="renderRel()"></select></div>
+  </div>
+  <div class="btns" style="margin-top:12px">
+   <button class="pri" onclick="gerarPDF()">📄 Enviar PDF</button>
+   <button onclick="compartilhar()">💬 Enviar texto</button>
+   <button class="ghost" onclick="exportCSV()">⬇ Planilha</button>
+  </div>
+ </div>
+ <div id="relBody"></div>
+</section>
+
+<!-- ============ CADASTROS ============ -->
+<section class="page hide" id="pg-cad">
+ <div class="card">
+  <h2>Cadastrar máquina</h2>
+  <input type="hidden" id="mqId">
+  <div class="row">
+   <div><label>Código / prefixo</label><input id="mqCod" placeholder="Ex.: ESC-01"></div>
+   <div><label>Placa / série</label><input id="mqPlaca"></div>
+  </div>
+  <label>Tipo / modelo</label><input id="mqDesc" placeholder="Ex.: Escavadeira CAT 320, Caminhão VW 24.280">
+  <label>Medição</label>
+  <div class="seg" id="mqMedSeg">
+   <button type="button" data-v="h" class="on">Horas</button>
+   <button type="button" data-v="km">KM</button>
+   <button type="button" data-v="hkm">Horas e KM</button>
+  </div>
+  <div class="row">
+   <div id="mqHmBox"><label>Horímetro atual</label><input type="number" inputmode="decimal" step="0.1" id="mqHm"></div>
+   <div id="mqKmBox" class="hide"><label>KM atual</label><input type="number" inputmode="decimal" step="0.1" id="mqKm"></div>
+  </div>
+  <div class="row">
+   <div id="mqVhBox"><label>Valor por hora (R$)</label><input type="number" inputmode="decimal" step="0.01" id="mqValorH"></div>
+   <div id="mqVkBox" class="hide"><label>Valor por km (R$)</label><input type="number" inputmode="decimal" step="0.01" id="mqValorKm"></div>
+  </div>
+  <div class="row"><button class="pri full" onclick="salvarMq()">Salvar máquina</button><button class="ghost full" onclick="limparMq()">Limpar</button></div>
+  <div class="list" id="listaMq" style="margin-top:10px"></div>
+ </div>
+
+ <div class="card">
+  <h2>Cadastrar operador</h2>
+  <input type="hidden" id="opId">
+  <label>Nome do operador</label><input id="opNome" placeholder="Nome completo">
+  <label>Máquina que trabalha</label><select id="opMq"></select>
+  <div class="row">
+   <div><label>Telefone</label><input id="opTel" inputmode="tel"></div>
+   <div><label>Função</label><input id="opFun" placeholder="Ex.: Tratorista, Motorista"></div>
+  </div>
+  <div class="row"><button class="pri full" onclick="salvarOp()">Salvar operador</button><button class="ghost full" onclick="limparOp()">Limpar</button></div>
+  <div class="list" id="listaOp" style="margin-top:10px"></div>
+ </div>
+
+ <div class="card">
+  <h2>Backup dos dados</h2>
+  <p style="font-size:13px;color:var(--mu);margin:0 0 10px">Os dados ficam salvos neste celular. Faça backup de vez em quando (inclui as fotos).</p>
+  <div class="btns">
+   <button onclick="backup()">⬇ Salvar backup</button>
+   <button class="ghost" onclick="document.getElementById('fRestore').click()">⬆ Restaurar backup</button>
+   <input type="file" id="fRestore" accept="*/*" class="hide" onchange="restaurar(this)">
+  </div>
+ </div>
+</section>
+</main>
+
+<nav>
+ <button id="nb-ap" class="on" onclick="go('ap')"><span>⏱</span>Apontar</button>
+ <button id="nb-rel" onclick="go('rel')"><span>📋</span>Relatório</button>
+ <button id="nb-cad" onclick="go('cad')"><span>👷</span>Cadastros</button>
+</nav>
+
+<input type="file" id="camInput" accept="image/*" capture="environment" class="hide">
+<div id="viewer" class="hide" onclick="this.classList.add('hide')"><img id="viewerImg"></div>
+<div id="dlg" class="hide"><div class="card" style="max-width:380px;width:100%"><p id="dlgTx" style="margin:0 0 14px"></p><div class="row"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgS">Confirmar</button></div></div></div>
+<div id="toast"></div>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/ocr/tesseract.min.js"></script>
+<script>
+/* ======== Armazenamento (IndexedDB) ======== */
+const DBN='horasMaquinas',STORES=['operadores','maquinas','apontamentos','fotos'];
+let db=null;const mem={operadores:{},maquinas:{},apontamentos:{},fotos:{}};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open(DBN,1);
+ r.onupgradeneeded=()=>{STORES.forEach(s=>{if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})})};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+const tx=(s,m)=>db.transaction(s,m).objectStore(s);
+function all(s){if(!db)return Promise.resolve(Object.values(mem[s]));return new Promise((res,rej)=>{const r=tx(s,'readonly').getAll();r.onsuccess=()=>res(r.result);r.onerror=rej})}
+function get(s,id){if(!id)return Promise.resolve(null);if(!db)return Promise.resolve(mem[s][id]||null);return new Promise(res=>{const r=tx(s,'readonly').get(id);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}
+function put(s,o){if(!db){mem[s][o.id]=o;return Promise.resolve()}return new Promise((res,rej)=>{const r=tx(s,'readwrite').put(o);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function del(s,id){if(!id)return Promise.resolve();if(!db){delete mem[s][id];return Promise.resolve()}return new Promise(res=>{const r=tx(s,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>res()})}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ======== Utilitários ======== */
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function hojeISO(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function agoraHM(){const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
+function dataBR(iso){if(!iso)return'';const[a,m,d]=iso.split('-');return d+'/'+m+'/'+a}
+function num(v){if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n}
+const nBR=(v,dec)=>v==null||isNaN(v)?'-':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:dec??0,maximumFractionDigits:dec??1});
+const fmtH=h=>h==null||isNaN(h)?'-':nBR(h,1)+' h';
+const fmtKm=k=>k==null||isNaN(k)?'-':nBR(k,0)+' km';
+function fmtHM(min){if(min==null)return'-';const h=Math.floor(min/60),m=Math.round(min%60);return h+'h'+pad(m)}
+function minutos(hi,hf){if(!hi||!hf)return null;const[a,b]=hi.split(':').map(Number),[c,d]=hf.split(':').map(Number);let x=(c*60+d)-(a*60+b);if(x<0)x+=1440;return x}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2400)}
+const brl=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function confirmar(t){return new Promise(r=>{$('dlgTx').textContent=t;$('dlg').classList.remove('hide');
+ const f=v=>{$('dlg').classList.add('hide');r(v)};$('dlgS').onclick=()=>f(true);$('dlgN').onclick=()=>f(false)})}
+const dif=(a,b)=>a!=null&&b!=null?b-a:null;
+
+/* ======== Máquinas: tipo de medição ======== */
+// med: 'h' = horímetro, 'km' = odômetro, 'hkm' = os dois
+const usaH=m=>!m||m.med!=='km';
+const usaKm=m=>!!m&&(m.med==='km'||m.med==='hkm');
+const medTxt=m=>({h:'Horas',km:'KM',hkm:'Horas e KM'})[m&&m.med||'h'];
+let medSel='h';
+function setMed(v){medSel=v;document.querySelectorAll('#mqMedSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('mqHmBox').classList.toggle('hide',v==='km');$('mqVhBox').classList.toggle('hide',v==='km');
+ $('mqKmBox').classList.toggle('hide',v==='h');$('mqVkBox').classList.toggle('hide',v==='h')}
+document.querySelectorAll('#mqMedSeg button').forEach(b=>b.onclick=()=>setMed(b.dataset.v));
+
+/* ======== Fotos ======== */
+const fotosTemp={};let camTarget=null;
+document.querySelectorAll('.photo').forEach(el=>el.addEventListener('click',()=>{camTarget=el.dataset.target;$('camInput').value='';$('camInput').click()}));
+$('camInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!camTarget)return;const alvo=camTarget;
+ try{const url=await comprimir(f);fotosTemp[alvo]=url;mostrarFoto(alvo,url);autoLer(alvo,url)}catch(err){toast('Não foi possível ler a foto')}});
+function comprimir(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{
+ const M=1280;let w=img.width,h=img.height;if(w>M||h>M){const k=M/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+ const t=new Date().toLocaleString('pt-BR'),fs=Math.max(14,Math.round(w/40));x.font=fs+'px sans-serif';const tw=x.measureText(t).width;
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(w-tw-20,h-fs-20,tw+20,fs+20);x.fillStyle='#fff';x.fillText(t,w-tw-10,h-12);
+ res(c.toDataURL('image/jpeg',0.72))};img.onerror=rej;img.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+function mostrarFoto(target,url){const el=document.querySelector('.photo[data-target="'+target+'"]');const st=$('ocr_'+target);if(st&&!url)st.innerHTML='';
+ el.innerHTML=url?'<img src="'+url+'"><small>Toque para trocar a foto</small>':'📷 Toque para tirar a foto'}
+async function salvarFoto(target){const u=fotosTemp[target];if(!u)return null;const id=uid();await put('fotos',{id,data:u});return id}
+async function fotoURL(id){const f=await get('fotos',id);return f?f.data:null}
+function verFoto(url){$('viewerImg').src=url;$('viewer').classList.remove('hide')}
+
+/* ======== Leitura automática do painel (OCR offline) ======== */
+// Prepara a foto do horímetro para leitura: limiar local (visor claro/escuro e dígito vermelho),
+// separa as formas, mantém só as que têm tamanho/alinhamento de dígito e desenha em preto no branco.
+function prepDigitos(img){const k=Math.min(1,900/Math.max(img.width,img.height));const W=Math.round(img.width*k),H=Math.round(img.height*k);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+ const g=new Float32Array(W*H);for(let i=0;i<W*H;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];g[i]=Math.min(r,gg,b)*0.5+(0.3*r+0.59*gg+0.11*b)*0.5}
+ const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let q=0;q<W;q++){s+=g[y*W+q];I[(y+1)*(W+1)+q+1]=I[y*(W+1)+q+1]+s}}
+ const res=[];
+ for(const R of [Math.round(Math.min(W,H)/40),Math.round(Math.min(W,H)/18)])for(const pol of [-1,1]){
+  const M=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let q=0;q<W;q++){const a=Math.max(0,q-R),b=Math.max(0,y-R),c2=Math.min(W,q+R+1),e=Math.min(H,y+R+1);
+   const m=(I[e*(W+1)+c2]-I[b*(W+1)+c2]-I[e*(W+1)+a]+I[b*(W+1)+a])/((c2-a)*(e-b));if(pol*(g[y*W+q]-m)>22)M[y*W+q]=1}
+  // componentes conectados
+  const L=new Int32Array(W*H);let n=0;const comps=[];const st=[];
+  for(let i=0;i<W*H;i++){if(!M[i]||L[i])continue;n++;let x0=W,x1=0,y0=H,y1=0,cnt=0;st.push(i);L[i]=n;
+   while(st.length){const j=st.pop(),jx=j%W,jy=(j-jx)/W;cnt++;if(jx<x0)x0=jx;if(jx>x1)x1=jx;if(jy<y0)y0=jy;if(jy>y1)y1=jy;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=jx+dx,ny=jy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const t=ny*W+nx;if(M[t]&&!L[t]){L[t]=n;st.push(t)}}}
+   const w=x1-x0+1,h=y1-y0+1;if(h>H*0.04&&h<H*0.6&&w>h*0.12&&w<h*1.1&&cnt/(w*h)>0.12&&cnt/(w*h)<0.85&&x0>0&&y0>0&&x1<W-1&&y1<H-1)comps.push({id:n,x0,x1,y0,y1,h,cy:(y0+y1)/2})}
+  res.push({M,L,comps})}
+ // escolhe a fileira de dígitos: maior grupo de formas com altura e linha parecidas (juntando todas as passadas)
+ const all=[];res.forEach((r,ri)=>r.comps.forEach(cp=>all.push({...cp,ri})));
+ let best=[];for(const a of all){const grp=all.filter(b=>Math.abs(b.h-a.h)<a.h*0.3&&Math.abs(b.cy-a.cy)<a.h*0.4);
+  // remove sobreposições (mesmo dígito visto em passadas diferentes)
+  const cnt={};grp.forEach(b=>cnt[b.ri]=(cnt[b.ri]||0)+1);
+  const hs=grp.map(b=>b.h).sort((p,q)=>p-q),med=hs[hs.length>>1];
+  const sc=b=>Math.abs(b.h-med)/med-(cnt[b.ri]||0)*0.01;
+  const uniq=[];for(const b of grp.sort((p,q)=>sc(p)-sc(q)))if(!uniq.some(u=>b.x0<u.x1&&b.x1>u.x0))uniq.push(b);if(uniq.length>best.length)best=uniq}
+ if(best.length<2)return null;best.sort((a,b)=>a.x0-b.x0);
+ const hh=Math.max(...best.map(b=>b.h)),pad=Math.round(hh*0.5);const X0=best[0].x0-pad,X1=best[best.length-1].x1+pad,Y0=Math.min(...best.map(b=>b.y0))-pad,Y1=Math.max(...best.map(b=>b.y1))+pad;
+ const sc=Math.min(3,90/hh);const o=document.createElement('canvas');o.width=Math.round((X1-X0)*sc);o.height=Math.round((Y1-Y0)*sc);const ox=o.getContext('2d');
+ ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.fillStyle='#000';
+ for(const b of best){const r=res[b.ri];for(let y=b.y0;y<=b.y1;y++)for(let q=b.x0;q<=b.x1;q++)if(r.L[y*W+q]===b.id)ox.fillRect(Math.floor((q-X0)*sc),Math.floor((y-Y0)*sc),Math.ceil(sc),Math.ceil(sc))}
+ o._n=best.length;return o}
+
+let _ocrW=null;
+function ocrPreparar(){if(!_ocrW)_ocrW=(async()=>{const base=new URL('lib/ocr/',location.href).href;
+ const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),gzip:true,workerBlobURL:false});
+ await w.setParameters({tessedit_char_whitelist:'0123456789.,',preserve_interword_spaces:'1'});return w})().catch(e=>{_ocrW=null;throw e});return _ocrW}
+function realce(url,inv){return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1.5,1100/Math.max(i.width,i.height));
+ const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');
+ x.filter='grayscale(1) contrast(1.8)'+(inv?' invert(1)':'');x.drawImage(i,0,0,c.width,c.height);res(c)};i.src=url})}
+async function ocrTexto(url){const w=await ocrPreparar();const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+ const v=prepDigitos(img);let t='';
+ if(v){await w.setParameters({tessedit_pageseg_mode:'7'});t=(await w.recognize(v)).data.text;if(t.replace(/\D/g,'').length>=3)return t}
+ await w.setParameters({tessedit_pageseg_mode:'6'});return t+'\n'+(await w.recognize(await realce(url,false))).data.text+'\n'+(await w.recognize(await realce(url,true))).data.text}
+// candidatos de número lidos; tipo 'h' trata o último dígito como décimo quando há 5+ dígitos
+function candidatos(txt,tipo){const out=[];
+ const t=txt.replace(/(?<=\d)[Oo]|[Oo](?=\d)/g,'0').replace(/(?<=\d)[Il|]|[Il|](?=\d)/g,'1').replace(/(?<=\d)S|S(?=\d)/g,'5').replace(/(?<=\d)B|B(?=\d)/g,'8');
+ const re=/\d(?:[ \t.,]?\d)*/g;let m;while((m=re.exec(t))){const r=m[0];const dig=r.replace(/\D/g,'');if(dig.length<2||dig.length>8)continue;
+  const sep=r.match(/^([\d ]+?)\s*[.,]\s*(\d)$/)||r.match(/^(\d{3,})\s+(\d)$/);
+  if(sep)out.push({v:parseFloat(sep[1].replace(/\D/g,'')+'.'+sep[2]),p:3});
+  const dec=tipo!=='km'&&dig.length>=5&&!sep;
+  out.push({v:parseFloat(dig),p:sep?1:(dec?1.5:2)});if(dig.length>=3)out.push({v:parseFloat(dig.slice(0,-1)+'.'+dig.slice(-1)),p:dec?2:1})}
+ return out}
+function escolher(c,ref,tipo){if(!c.length)return null;const max=tipo==='km'?3000:48;
+ if(ref!=null){const ok=c.filter(o=>o.v>=ref-0.05&&o.v<=ref+max);if(ok.length)return ok.sort((x,y)=>Math.abs(x.v-ref)-Math.abs(y.v-ref))[0].v}
+ return c.sort((x,y)=>y.p-x.p||String(Math.floor(y.v)).length-String(Math.floor(x.v)).length)[0].v}
+let fimRef={};
+// qual campo a foto preenche e qual o valor esperado
+function alvoOCR(alvo){
+ if(alvo==='apFotoI'){const m=mq($('apMq').value);if(usaH(m))return{campo:'apHmi',tipo:'h',ref:m&&m.hm};return{campo:'apKmi',tipo:'km',ref:m&&m.km}}
+ if(alvo==='fimFoto'){const m=mq(fimRef.mq);if(usaH(m))return{campo:'fimHmf',tipo:'h',ref:fimRef.hmi};return{campo:'fimKmf',tipo:'km',ref:fimRef.kmi}}
+ if(alvo==='edFotoI'){const m=mq($('edMq').value);return usaH(m)?{campo:'edHmi',tipo:'h',ref:null}:{campo:'edKmi',tipo:'km',ref:null}}
+ if(alvo==='edFotoF'){const m=mq($('edMq').value);return usaH(m)?{campo:'edHmf',tipo:'h',ref:num($('edHmi').value)}:{campo:'edKmf',tipo:'km',ref:num($('edKmi').value)}}
+ return null}
+function statusOCR(alvo,html){let el=$('ocr_'+alvo);const ph=document.querySelector('.photo[data-target="'+alvo+'"]');
+ if(!el){el=document.createElement('div');el.id='ocr_'+alvo;el.className='ocr';ph.after(el)}el.innerHTML=html}
+async function autoLer(alvo,url){const a=alvoOCR(alvo);if(!a)return;statusOCR(alvo,'🔎 Lendo o número do painel...');
+ try{const txt=await ocrTexto(url);const v=escolher(candidatos(txt||'',a.tipo),a.ref??null,a.tipo);
+  if(v==null){statusOCR(alvo,'<span class="warn">Não consegui ler o número. Digite o valor.</span>');return}
+  $(a.campo).value=v;$(a.campo).style.background='#fef9c3';setTimeout(()=>$(a.campo).style.background='',2500);
+  statusOCR(alvo,'✅ Lido: <b>'+(a.tipo==='km'?fmtKm(v):fmtH(v))+'</b> — confira com a foto e corrija se precisar.')}
+ catch(e){statusOCR(alvo,'<span class="warn">Leitura automática indisponível. Digite o valor.</span>')}}
+
+/* ======== Navegação ======== */
+let voltarPara='ap';
+function show(p){document.querySelectorAll('.page').forEach(s=>s.classList.add('hide'));$('pg-'+p).classList.remove('hide');window.scrollTo(0,0)}
+function go(p){show(p);['ap','rel','cad'].forEach(n=>$('nb-'+n).classList.toggle('on',n===p));
+ if(p==='ap')renderAp();if(p==='rel')renderRel();if(p==='cad')renderCad()}
+
+/* ======== Cadastros ======== */
+let OPS=[],MQS=[];
+const opNome=id=>(OPS.find(o=>o.id===id)||{}).nome||'(operador removido)';
+const mq=id=>MQS.find(m=>m.id===id)||null;
+const mqCod=id=>(mq(id)||{cod:'(máquina removida)'}).cod;
+async function carregarCad(){
+ OPS=(await all('operadores')).sort((a,b)=>a.nome.localeCompare(b.nome));
+ MQS=(await all('maquinas')).map(m=>({med:'h',valorH:m.valor,...m})).sort((a,b)=>a.cod.localeCompare(b.cod));
+ const ativ=MQS.filter(m=>m.ativo!==false);
+ const oo='<option value="">Selecione...</option>'+OPS.filter(o=>o.ativo!==false).map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join('');
+ const mm='<option value="">Selecione...</option>'+ativ.map(m=>`<option value="${m.id}">${esc(m.cod)} - ${esc(m.desc)} (${medTxt(m)})</option>`).join('');
+ const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;$(id).value=v};
+ keep('apOp',oo);keep('edOp',oo);keep('apMq',mm);keep('edMq',mm);
+ keep('opMq','<option value="">Nenhuma (escolher no apontamento)</option>'+ativ.map(m=>`<option value="${m.id}">${esc(m.cod)} - ${esc(m.desc)}</option>`).join(''));
+ keep('relOp','<option value="">Todos</option>'+OPS.map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join(''));
+ keep('relMq','<option value="">Todas</option>'+MQS.map(m=>`<option value="${m.id}">${esc(m.cod)}</option>`).join(''))}
+
+async function salvarOp(){const nome=$('opNome').value.trim();if(!nome)return toast('Informe o nome do operador');
+ const id=$('opId').value||uid();const old=await get('operadores',id)||{};
+ await put('operadores',{...old,id,nome,mq:$('opMq').value,tel:$('opTel').value.trim(),fun:$('opFun').value.trim(),ativo:true});
+ limparOp();toast('Operador salvo');renderCad()}
+function limparOp(){['opId','opNome','opMq','opTel','opFun'].forEach(i=>$(i).value='')}
+async function editOp(id){const o=await get('operadores',id);$('opId').value=o.id;$('opNome').value=o.nome;$('opMq').value=o.mq||'';$('opTel').value=o.tel||'';$('opFun').value=o.fun||'';$('opNome').scrollIntoView({block:'center'});$('opNome').focus()}
+async function ativOp(id,v){if(!v&&!await confirmar('Desativar este operador? Os apontamentos antigos continuam no relatório.'))return;const o=await get('operadores',id);o.ativo=v;await put('operadores',o);renderCad()}
+
+async function salvarMq(){const cod=$('mqCod').value.trim();if(!cod)return toast('Informe o código da máquina');
+ const id=$('mqId').value||uid();const old=await get('maquinas',id)||{};delete old.valor;
+ await put('maquinas',{...old,id,cod,placa:$('mqPlaca').value.trim(),desc:$('mqDesc').value.trim(),med:medSel,
+  hm:medSel!=='km'?num($('mqHm').value):old.hm??null,km:medSel!=='h'?num($('mqKm').value):old.km??null,
+  valorH:medSel!=='km'?num($('mqValorH').value):null,valorKm:medSel!=='h'?num($('mqValorKm').value):null,ativo:true});
+ limparMq();toast('Máquina salva');renderCad()}
+function limparMq(){['mqId','mqCod','mqPlaca','mqDesc','mqHm','mqKm','mqValorH','mqValorKm'].forEach(i=>$(i).value='');setMed('h')}
+async function editMq(id){await carregarCad();const m=mq(id);$('mqId').value=m.id;$('mqCod').value=m.cod;$('mqPlaca').value=m.placa||'';$('mqDesc').value=m.desc||'';
+ $('mqHm').value=m.hm??'';$('mqKm').value=m.km??'';$('mqValorH').value=m.valorH??'';$('mqValorKm').value=m.valorKm??'';setMed(m.med||'h');$('mqCod').scrollIntoView({block:'center'});$('mqCod').focus()}
+async function ativMq(id,v){if(!v&&!await confirmar('Desativar esta máquina? Os apontamentos antigos continuam no relatório.'))return;const m=await get('maquinas',id);m.ativo=v;await put('maquinas',m);renderCad()}
+
+async function renderCad(){await carregarCad();
+ $('listaMq').innerHTML=MQS.length?MQS.map(m=>{const info=[m.placa,usaH(m)&&m.hm!=null?'Horímetro '+nBR(m.hm,1):'',usaKm(m)&&m.km!=null?'KM '+nBR(m.km,0):'',
+  usaH(m)&&m.valorH?brl(m.valorH)+'/h':'',usaKm(m)&&m.valorKm?brl(m.valorKm)+'/km':''].filter(Boolean).join(' · ');
+  return `<div class="it" style="${m.ativo===false?'opacity:.5':''}"><div class="grow"><b>${esc(m.cod)} — ${esc(m.desc)}<span class="tag">${medTxt(m)}</span></b><small>${esc(info)}${m.ativo===false?' · inativa':''}</small></div>
+  ${m.ativo===false?`<button class="sm ghost" onclick="ativMq('${m.id}',true)">Reativar</button>`:`<button class="sm ghost" onclick="editMq('${m.id}')">Editar</button><button class="sm bad" onclick="ativMq('${m.id}',false)">✕</button>`}</div>`}).join(''):'<div class="empty">Nenhuma máquina cadastrada</div>';
+ $('listaOp').innerHTML=OPS.length?OPS.map(o=>`<div class="it" style="${o.ativo===false?'opacity:.5':''}"><div class="grow"><b>${esc(o.nome)}</b><small>${esc([o.mq?'Máquina: '+mqCod(o.mq):'',o.fun,o.tel].filter(Boolean).join(' · '))}${o.ativo===false?' · inativo':''}</small></div>
+  ${o.ativo===false?`<button class="sm ghost" onclick="ativOp('${o.id}',true)">Reativar</button>`:`<button class="sm ghost" onclick="editOp('${o.id}')">Editar</button><button class="sm bad" onclick="ativOp('${o.id}',false)">✕</button>`}</div>`).join(''):'<div class="empty">Nenhum operador cadastrado</div>'}
+
+/* ======== Apontamentos ======== */
+function camposAp(){const m=mq($('apMq').value);$('apHmBox').classList.toggle('hide',!usaH(m));$('apKmBox').classList.toggle('hide',!usaKm(m))}
+$('apOp').addEventListener('change',()=>{const o=OPS.find(x=>x.id===$('apOp').value);if(o&&o.mq&&mq(o.mq)&&mq(o.mq).ativo!==false){$('apMq').value=o.mq;$('apMq').dispatchEvent(new Event('change'))}});
+$('apMq').addEventListener('change',()=>{const m=mq($('apMq').value);camposAp();if(!m)return;
+ $('apHmi').value=usaH(m)&&m.hm!=null?m.hm:'';$('apKmi').value=usaKm(m)&&m.km!=null?m.km:''});
+async function iniciar(){const op=$('apOp').value,mid=$('apMq').value;
+ if(!OPS.length||!MQS.length){toast('Cadastre operadores e máquinas primeiro');return go('cad')}
+ if(!op)return toast('Selecione o operador');if(!mid)return toast('Selecione a máquina');const m=mq(mid);
+ const hmi=usaH(m)?num($('apHmi').value):null,kmi=usaKm(m)?num($('apKmi').value):null;
+ if(usaH(m)&&hmi==null)return toast('Informe o horímetro inicial');if(usaKm(m)&&kmi==null)return toast('Informe o KM inicial');
+ if((await all('apontamentos')).some(a=>!a.hf&&a.mq===mid)&&!await confirmar('Esta máquina já tem um trabalho em andamento. Iniciar outro mesmo assim?'))return;
+ const fotoI=await salvarFoto('apFotoI');
+ await put('apontamentos',{id:uid(),data:$('apData').value||hojeISO(),hi:$('apHi').value||agoraHM(),op,mq:mid,obra:$('apObra').value.trim(),hmi,kmi,fotoI,criado:Date.now()});
+ ['apHmi','apKmi','apObra'].forEach(i=>$(i).value='');delete fotosTemp.apFotoI;mostrarFoto('apFotoI',null);$('apHi').value=agoraHM();$('apOp').value='';$('apMq').value='';camposAp();
+ toast('Trabalho iniciado');renderAp()}
+
+let fimId=null;
+async function abrirFim(id){fimId=id;await carregarCad();const a=await get('apontamentos',id);fimRef=a;const m=mq(a.mq);
+ $('fimInfo').innerHTML=`<b>${esc(opNome(a.op))}</b> · ${esc(mqCod(a.mq))}<br>Início ${dataBR(a.data)} às ${a.hi}`+
+  (a.hmi!=null?` · Horímetro ${nBR(a.hmi,1)}`:'')+(a.kmi!=null?` · KM ${nBR(a.kmi,0)}`:'');
+ $('fimHmBox').classList.toggle('hide',!usaH(m)&&a.hmi==null);$('fimKmBox').classList.toggle('hide',!usaKm(m)&&a.kmi==null);
+ $('fimHf').value=agoraHM();$('fimHmf').value='';$('fimKmf').value='';$('fimObs').value=a.obs||'';delete fotosTemp.fimFoto;mostrarFoto('fimFoto',null);show('fim')}
+async function encerrar(){const a=await get('apontamentos',fimId);
+ const needH=!$('fimHmBox').classList.contains('hide'),needK=!$('fimKmBox').classList.contains('hide');
+ const hmf=num($('fimHmf').value),kmf=num($('fimKmf').value);
+ if(needH&&hmf==null)return toast('Informe o horímetro final');if(needK&&kmf==null)return toast('Informe o KM final');
+ if(needH&&a.hmi!=null){if(hmf<a.hmi&&!await confirmar('O horímetro final é menor que o inicial. Salvar mesmo assim?'))return;
+  if(hmf-a.hmi>24&&!await confirmar('Mais de 24 horas no horímetro. Confere? Salvar mesmo assim?'))return}
+ if(needK&&a.kmi!=null){if(kmf<a.kmi&&!await confirmar('O KM final é menor que o inicial. Salvar mesmo assim?'))return;
+  if(kmf-a.kmi>2000&&!await confirmar('Mais de 2.000 km rodados. Confere? Salvar mesmo assim?'))return}
+ a.hf=$('fimHf').value||agoraHM();if(needH)a.hmf=hmf;if(needK)a.kmf=kmf;a.obs=$('fimObs').value.trim();a.fotoF=await salvarFoto('fimFoto');
+ await put('apontamentos',a);const m=await get('maquinas',a.mq);
+ if(m){let ch=false;if(needH&&(m.hm==null||hmf>m.hm)){m.hm=hmf;ch=true}if(needK&&(m.km==null||kmf>m.km)){m.km=kmf;ch=true}if(ch)await put('maquinas',m)}
+ delete fotosTemp.fimFoto;toast('Trabalho encerrado');abrirOk(a.id)}
+
+let edId=null;
+async function abrirEd(id,from){edId=id;voltarPara=from||'ap';await carregarCad();const a=await get('apontamentos',id);
+ $('edData').value=a.data;$('edHi').value=a.hi||'';$('edHf').value=a.hf||'';$('edOp').value=a.op;$('edMq').value=a.mq;$('edObra').value=a.obra||'';
+ $('edHmi').value=a.hmi??'';$('edHmf').value=a.hmf??'';$('edKmi').value=a.kmi??'';$('edKmf').value=a.kmf??'';$('edObs').value=a.obs||'';
+ delete fotosTemp.edFotoI;delete fotosTemp.edFotoF;mostrarFoto('edFotoI',await fotoURL(a.fotoI));mostrarFoto('edFotoF',await fotoURL(a.fotoF));show('ed')}
+async function salvarEdicao(){const a=await get('apontamentos',edId);
+ Object.assign(a,{data:$('edData').value,hi:$('edHi').value,hf:$('edHf').value||undefined,op:$('edOp').value||a.op,mq:$('edMq').value||a.mq,obra:$('edObra').value.trim(),
+  hmi:num($('edHmi').value),hmf:num($('edHmf').value),kmi:num($('edKmi').value),kmf:num($('edKmf').value),obs:$('edObs').value.trim()});
+ if(fotosTemp.edFotoI){await del('fotos',a.fotoI);a.fotoI=await salvarFoto('edFotoI')}
+ if(fotosTemp.edFotoF){await del('fotos',a.fotoF);a.fotoF=await salvarFoto('edFotoF')}
+ await put('apontamentos',a);toast('Alterações salvas');go(voltarPara)}
+async function excluirAp(){if(!await confirmar('Excluir este apontamento e suas fotos?'))return;const a=await get('apontamentos',edId);
+ await del('fotos',a.fotoI);await del('fotos',a.fotoF);await del('apontamentos',edId);toast('Apontamento excluído');go(voltarPara)}
+
+function leituras(a){const p=[];
+ if(a.hmi!=null)p.push('Horím. '+nBR(a.hmi,1)+(a.hmf!=null?' → '+nBR(a.hmf,1)+' = <b style="display:inline">'+fmtH(dif(a.hmi,a.hmf))+'</b>':''));
+ if(a.kmi!=null)p.push('KM '+nBR(a.kmi,0)+(a.kmf!=null?' → '+nBR(a.kmf,0)+' = <b style="display:inline">'+fmtKm(dif(a.kmi,a.kmf))+'</b>':''));return p.join(' · ')}
+function linhaAp(a,from){const fim=!!a.hf;
+ return `<div class="it"><div class="grow"><b>${esc(opNome(a.op))} · ${esc(mqCod(a.mq))}</b>
+ <small>${dataBR(a.data)} · ${a.hi||''}${fim?' – '+a.hf:''}<br>${leituras(a)}${a.obra?'<br>'+esc(a.obra):''}</small></div>
+ ${fim?`<button class="sm pri" onclick="abrirOk('${a.id}')" title="Enviar relatório">📤</button>`:`<button class="sm ok" onclick="abrirFim('${a.id}')">Encerrar</button>`}
+ <button class="sm ghost" onclick="abrirEd('${a.id}','${from}')">✎</button></div>`}
+async function renderAp(){await carregarCad();if(!$('apData').value)$('apData').value=hojeISO();if(!$('apHi').value)$('apHi').value=agoraHM();camposAp();
+ const L=(await all('apontamentos')).sort((a,b)=>b.criado-a.criado);
+ const ab=L.filter(a=>!a.hf);$('abertos').innerHTML=ab.length?ab.map(a=>linhaAp(a,'ap')).join(''):'<div class="empty">Nenhum trabalho em andamento</div>';
+ const h=L.filter(a=>a.hf&&a.data===hojeISO());$('hoje').innerHTML=h.length?h.map(a=>linhaAp(a,'ap')).join(''):'<div class="empty">Nenhum trabalho encerrado hoje</div>'}
+
+/* ======== Relatório / Extrato por período ======== */
+let relCache=[];
+const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const diaSem=iso=>{const[a,m,d]=iso.split('-').map(Number);return DIAS[new Date(a,m-1,d).getDay()]};
+function atalho(p){const h=new Date();let de=new Date(h),ate=new Date(h);
+ if(p==='7')de.setDate(h.getDate()-6);
+ if(p==='mes')de=new Date(h.getFullYear(),h.getMonth(),1);
+ if(p==='mesant'){de=new Date(h.getFullYear(),h.getMonth()-1,1);ate=new Date(h.getFullYear(),h.getMonth(),0)}
+ $('relDe').value=isoD(de);$('relAte').value=isoD(ate);
+ document.querySelectorAll('#relAtalhos button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderRel()}
+function limparAtalho(){document.querySelectorAll('#relAtalhos button').forEach(b=>b.classList.remove('on'))}
+document.querySelectorAll('#relAtalhos button').forEach(b=>b.onclick=()=>atalho(b.dataset.p));
+function periodo(){let de=$('relDe').value||hojeISO(),ate=$('relAte').value||de;if(ate<de){const t=de;de=ate;ate=t}return{de,ate}}
+const periodoTxt=()=>{const{de,ate}=periodo();return de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate)};
+const filtroTxt=()=>'Operador: '+($('relOp').value?opNome($('relOp').value):'Todos')+'  ·  Máquina: '+($('relMq').value?mqCod($('relMq').value):'Todas');
+function calc(a){const m=mq(a.mq)||{};const h=dif(a.hmi,a.hmf),k=dif(a.kmi,a.kmf),mi=minutos(a.hi,a.hf);
+ const v=(h!=null&&m.valorH?h*m.valorH:0)+(k!=null&&m.valorKm?k*m.valorKm:0);return{h,k,mi,v}}
+async function dadosRel(){await carregarCad();const{de,ate}=periodo(),o=$('relOp').value,m=$('relMq').value;
+ return (await all('apontamentos')).filter(a=>a.data>=de&&a.data<=ate&&(!o||a.op===o)&&(!m||a.mq===m)).sort((a,b)=>(a.data+(a.hi||'')).localeCompare(b.data+(b.hi||'')))}
+function totais(L){const T={h:0,k:0,mi:0,v:0,temH:false,temK:false,porOp:{},porMq:{},dias:new Set()};
+ L.forEach(a=>{const c=calc(a);T.dias.add(a.data);if(c.h!=null){T.h+=c.h;T.temH=true}if(c.k!=null){T.k+=c.k;T.temK=true}T.mi+=c.mi||0;T.v+=c.v;
+  const o=T.porOp[a.op]=T.porOp[a.op]||{n:0,h:0,k:0,mi:0,v:0,dias:new Set()};o.n++;o.h+=c.h||0;o.k+=c.k||0;o.mi+=c.mi||0;o.v+=c.v;o.dias.add(a.data);if(c.h!=null)o.tH=1;if(c.k!=null)o.tK=1;
+  const q=T.porMq[a.mq]=T.porMq[a.mq]||{h:0,k:0,mi:0,v:0};q.h+=c.h||0;q.k+=c.k||0;q.mi+=c.mi||0;q.v+=c.v});return T}
+// extrato: agrupa por dia, com subtotal do dia e acumulado (como saldo de extrato bancário)
+function extrato(L){const dias=[];let aH=0,aK=0;
+ for(const a of L){let d=dias[dias.length-1];if(!d||d.data!==a.data){d={data:a.data,itens:[],h:0,k:0,mi:0};dias.push(d)}
+  const c=calc(a);aH+=c.h||0;aK+=c.k||0;d.h+=c.h||0;d.k+=c.k||0;d.mi+=c.mi||0;d.itens.push({a,c,aH,aK});d.aH=aH;d.aK=aK}return dias}
+async function renderRel(){if(!$('relDe').value){atalho('hoje');return}const L=await dadosRel();relCache=L;const box=$('relBody');
+ if(!L.length){box.innerHTML='<div class="card"><div class="empty">Sem apontamentos em '+periodoTxt()+'</div></div>';return}
+ const T=totais(L),ab=L.filter(a=>!a.hf).length,umDia=periodo().de===periodo().ate;
+ let html=`<div class="card"><h2>Resumo — ${periodoTxt()}</h2><div class="kpis">
+  ${T.temH?`<div class="kpi"><b>${fmtH(T.h)}</b><small>Horas trabalhadas</small></div>`:''}
+  ${T.temK?`<div class="kpi"><b>${fmtKm(T.k)}</b><small>KM rodados</small></div>`:''}
+  <div class="kpi"><b>${fmtHM(T.mi)}</b><small>Horas (relógio)</small></div>
+  <div class="kpi"><b>${L.length}</b><small>Apontamentos${umDia?'':' em '+T.dias.size+' dia(s)'}</small></div></div>
+  ${T.v?`<p style="margin:10px 0 0;font-size:14px">Valor estimado: <b>${brl(T.v)}</b></p>`:''}
+  ${ab?`<p class="warn">⚠ ${ab} trabalho(s) ainda não encerrado(s)</p>`:''}</div>`;
+ html+=`<div class="card"><h2>Por operador</h2><table><tr><th>Operador</th><th class="n">Relógio</th>${T.temH?'<th class="n">Horas</th>':''}${T.temK?'<th class="n">KM</th>':''}</tr>
+  ${Object.entries(T.porOp).map(([k,v])=>`<tr><td>${esc(opNome(k))}<br><small style="color:var(--mu)">${v.n} apont. · ${v.dias.size} dia(s)</small></td><td class="n">${fmtHM(v.mi)}</td>${T.temH?`<td class="n">${v.tH?fmtH(v.h):'-'}</td>`:''}${T.temK?`<td class="n">${v.tK?fmtKm(v.k):'-'}</td>`:''}</tr>`).join('')}</table></div>`;
+ html+=`<div class="card"><h2>Por máquina</h2><table><tr><th>Máquina</th>${T.temH?'<th class="n">Horas</th>':''}${T.temK?'<th class="n">KM</th>':''}${T.v?'<th class="n">Valor</th>':''}</tr>
+  ${Object.entries(T.porMq).map(([k,v])=>{const m=mq(k)||{};return `<tr><td>${esc(mqCod(k))}<br><small style="color:var(--mu)">${esc(m.desc||'')}</small></td>${T.temH?`<td class="n">${usaH(m)?fmtH(v.h):'-'}</td>`:''}${T.temK?`<td class="n">${usaKm(m)?fmtKm(v.k):'-'}</td>`:''}${T.v?`<td class="n">${brl(v.v)}</td>`:''}</tr>`}).join('')}</table></div>`;
+ html+='<div class="card"><h2>Extrato</h2><div id="relDet"></div></div>';box.innerHTML=html;
+ const qtd=(h,k,tH,tK)=>[tH&&h!=null?fmtH(h):'',tK&&k!=null?fmtKm(k):''].filter(Boolean).join(' · ');
+ let det='';for(const d of extrato(L)){
+  det+=`<div style="display:flex;justify-content:space-between;align-items:baseline;background:var(--bg);margin:10px -6px 0;padding:8px 6px;border-radius:8px">
+   <b>${diaSem(d.data)}, ${dataBR(d.data)}</b><span style="font-size:13px"><b>${qtd(d.h,d.k,T.temH,T.temK)}</b></span></div>`;
+  for(const it of d.itens){const a=it.a,c=it.c;const fi=umDia?await fotoURL(a.fotoI):null,ff=umDia?await fotoURL(a.fotoF):null;
+   det+=`<div class="it" style="display:block"><div style="display:flex;gap:8px;align-items:center"><div class="grow"><b>${esc(opNome(a.op))} · ${esc(mqCod(a.mq))}</b>
+   <small>${a.hi||''} – ${a.hf||'em andamento'} (${fmtHM(c.mi)})${a.obra?' · '+esc(a.obra):''}${a.obs?'<br>Obs.: '+esc(a.obs):''}</small></div>
+   <div style="text-align:right;white-space:nowrap"><b style="color:var(--ok)">+ ${qtd(c.h,c.k,1,1)||'-'}</b><small style="display:block">acum. ${qtd(it.aH,it.aK,T.temH,T.temK)}</small></div></div>
+   <div style="display:flex;gap:6px;margin-top:6px;align-items:flex-end">${fi||ff?`<div class="thumbs" style="flex:1;margin:0">${fi?`<img src="${fi}" onclick="verFoto(this.src)">`:''}${ff?`<img src="${ff}" onclick="verFoto(this.src)">`:''}</div>`:'<div style="flex:1"></div>'}
+   <button class="sm pri" onclick="abrirOk('${a.id}')">📤</button><button class="sm ghost" onclick="abrirEd('${a.id}','rel')">✎</button></div></div>`}}
+ det+=`<div style="display:flex;justify-content:space-between;background:var(--dk);color:#fff;margin:12px -6px 0;padding:10px 8px;border-radius:8px"><b>TOTAL DO PERÍODO</b><b>${qtd(T.h,T.k,T.temH,T.temK)}</b></div>`;
+ $('relDet').innerHTML=det}
+
+/* ======== Exportar: PDF, resumo, planilha, backup ======== */
+const CAP=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?C.Plugins:null};
+// No celular (APK) grava o arquivo e abre o menu Compartilhar (WhatsApp, Drive, e-mail...). No navegador baixa.
+async function baixar(nome,conteudo,tipo){const b=conteudo instanceof Blob?conteudo:new Blob([conteudo],{type:tipo});const P=CAP();
+ if(P&&P.Filesystem&&P.Share){try{const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(b)});
+  const w=await P.Filesystem.writeFile({path:nome,data,directory:'CACHE'});await P.Share.share({title:nome,files:[w.uri],dialogTitle:'Salvar / enviar '+nome})}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('Erro ao gerar arquivo')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+let LOGO=null;fetch('img/logo.jpg').then(r=>r.blob()).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})).then(u=>LOGO=u).catch(()=>{});
+function logoPDF(doc,x,y,w){if(!LOGO)return;try{doc.addImage(LOGO,'JPEG',x,y,w,w*367/600)}catch(e){}}
+const leitP=(i,f,d)=>leit(i,f,d).replace('→','»');
+const leit=(i,f,d)=>i==null?'-':nBR(i,d)+' → '+(f!=null?nBR(f,d):'...');
+async function gerarPDF(){const L=relCache;if(!L.length)return toast('Nada para gerar neste período');toast('Gerando PDF...');
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape'});const W=297,M=10;const T=totais(L);const{de,ate}=periodo();const umDia=de===ate;
+ doc.setFillColor(0,0,0);doc.rect(0,0,W,22,'F');logoPDF(doc,W-M-30,2,30);doc.setTextColor(255);doc.setFontSize(15);doc.text(umDia?'Relatório diário de horas e km':'Extrato de horas e km',M,9);
+ doc.setFontSize(10);doc.text('Período: '+periodoTxt()+'   ·   '+filtroTxt(),M,15);doc.setFontSize(8);doc.text('Gerado em '+new Date().toLocaleString('pt-BR'),M,19.5);doc.setTextColor(0);
+ // caixas de totais
+ const box=[];if(T.temH)box.push(['Horas trabalhadas',fmtH(T.h)]);if(T.temK)box.push(['KM rodados',fmtKm(T.k)]);box.push(['Horas (relógio)',fmtHM(T.mi)],['Apontamentos',L.length+' em '+T.dias.size+' dia(s)']);if(T.v)box.push(['Valor estimado',brl(T.v)]);
+ const bw=(W-2*M-(box.length-1)*4)/box.length;box.forEach((b,i)=>{const x=M+i*(bw+4);doc.setFillColor(243,244,246);doc.roundedRect(x,26,bw,15,2,2,'F');
+  doc.setFontSize(8);doc.setTextColor(107,114,128);doc.text(b[0],x+3,31);doc.setFontSize(12);doc.setTextColor(17,24,39);doc.text(b[1],x+3,38)});
+ // extrato
+ const body=[];const ex=extrato(L);
+ for(const d of ex){body.push([{content:diaSem(d.data)+', '+dataBR(d.data),colSpan:4,styles:{fontStyle:'bold',fillColor:[229,231,235]}},
+   {content:T.temH?fmtH(d.h):'',styles:{fontStyle:'bold',fillColor:[229,231,235]}},{content:'',styles:{fillColor:[229,231,235]}},
+   {content:T.temK?fmtKm(d.k):'',styles:{fontStyle:'bold',fillColor:[229,231,235]}},{content:'',styles:{fillColor:[229,231,235]}},{content:'',styles:{fillColor:[229,231,235]}}]);
+  for(const it of d.itens){const a=it.a,c=it.c;body.push([(a.hi||'')+' – '+(a.hf||'aberto'),opNome(a.op),mqCod(a.mq),
+   [a.hmi!=null?'H '+leitP(a.hmi,a.hmf,1):'',a.kmi!=null?'KM '+leitP(a.kmi,a.kmf,0):''].filter(Boolean).join('\n'),
+   c.h!=null?'+ '+fmtH(c.h):'',T.temH?fmtH(it.aH):'',c.k!=null?'+ '+fmtKm(c.k):'',T.temK?fmtKm(it.aK):'',[a.obra,a.obs].filter(Boolean).join(' / ')])}}
+ doc.autoTable({startY:46,head:[['Horário','Operador','Máquina','Leituras','Horas','Acum. horas','KM','Acum. km','Obra / obs.']],body,
+  foot:[[{content:'TOTAL DO PERÍODO',colSpan:4},T.temH?fmtH(T.h):'','',T.temK?fmtKm(T.k):'','',T.v?'Valor: '+brl(T.v):'']],
+  styles:{fontSize:8,cellPadding:1.5},headStyles:{fillColor:[17,17,17]},footStyles:{fillColor:[227,179,36],textColor:20},
+  columnStyles:{4:{halign:'right',textColor:[21,128,61],fontStyle:'bold'},5:{halign:'right'},6:{halign:'right',textColor:[21,128,61],fontStyle:'bold'},7:{halign:'right'},8:{cellWidth:60}},margin:{left:M,right:M}});
+ let y=doc.lastAutoTable.finalY+8;if(y>170){doc.addPage();y=14}
+ doc.autoTable({startY:y,head:[['Operador','Dias','Apont.','Relógio','Horas','KM','Valor']],body:Object.entries(T.porOp).map(([k,v])=>[opNome(k),String(v.dias.size),String(v.n),fmtHM(v.mi),v.tH?fmtH(v.h):'-',v.tK?fmtKm(v.k):'-',v.v?brl(v.v):'']),
+  styles:{fontSize:8,cellPadding:1.4},headStyles:{fillColor:[75,85,99]},margin:{left:M,right:W/2+3},tableWidth:W/2-M-3});const yA=doc.lastAutoTable.finalY;
+ doc.autoTable({startY:y,head:[['Máquina','Horas','KM','Valor']],body:Object.entries(T.porMq).map(([k,v])=>{const m=mq(k)||{};return [mqCod(k)+(m.desc?' - '+m.desc:''),usaH(m)?fmtH(v.h):'-',usaKm(m)?fmtKm(v.k):'-',v.v?brl(v.v):'']}),
+  styles:{fontSize:8,cellPadding:1.4},headStyles:{fillColor:[75,85,99]},margin:{left:W/2+3,right:M}});
+ y=Math.max(yA,doc.lastAutoTable.finalY)+8;
+ if(umDia){const fw=60,fh=45;let col=0;
+  for(const a of L){const fi=await fotoURL(a.fotoI),ff=await fotoURL(a.fotoF);if(!fi&&!ff)continue;
+   if(col===0&&y+fh+14>200){doc.addPage();y=14}
+   const x0=M+col*(2*fw+18);doc.setFontSize(8);doc.text((opNome(a.op)+' · '+mqCod(a.mq)+' · '+(a.hi||'')+'–'+(a.hf||'aberto')).slice(0,70),x0,y+3);
+   const put=(u,x,lb)=>{if(!u)return;try{doc.addImage(u,'JPEG',x,y+5,fw,fh)}catch(e){}doc.text(lb,x,y+fh+9)};
+   put(fi,x0,'Inicial');put(ff,x0+fw+4,'Final');col++;if(col===2){col=0;y+=fh+14}}if(col)y+=fh+14}
+ if(y+20>200){doc.addPage();y=20}y+=12;doc.line(M,y,M+80,y);doc.line(W-M-80,y,W-M,y);doc.setFontSize(9);doc.text('Responsável',M+28,y+5);doc.text('Encarregado',W-M-52,y+5);
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('Página '+i+' de '+np,W-M-20,205)}
+ await baixar((umDia?'relatorio_'+de:'extrato_'+de+'_a_'+ate)+'.pdf',doc.output('blob'),'application/pdf')}
+// ---- Relatório individual (um trabalho): operador, data, máquina, horas trabalhadas e/ou km rodados ----
+let okId=null;
+async function abrirOk(id){okId=id;await carregarCad();const a=await get('apontamentos',id);const c=calc(a),m=mq(a.mq)||{};
+ const lin=(r,v)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)"><span style="color:var(--mu)">${r}</span><b style="text-align:right">${v}</b></div>`;
+ $('okBox').innerHTML=lin('Operador',esc(opNome(a.op)))+lin('Data',dataBR(a.data))+lin('Máquina',esc(mqCod(a.mq)+(m.desc?' - '+m.desc:'')))+lin('Horário',(a.hi||'')+' às '+(a.hf||'em andamento')+' ('+fmtHM(c.mi)+')')+
+  (a.hmi!=null?lin('Horímetro',leit(a.hmi,a.hmf,1))+lin('Horas trabalhadas','<span style="font-size:20px">'+fmtH(c.h)+'</span>'):'')+
+  (a.kmi!=null?lin('Odômetro',leit(a.kmi,a.kmf,0))+lin('KM rodados','<span style="font-size:20px">'+fmtKm(c.k)+'</span>'):'')+
+  (a.obra?lin('Obra / serviço',esc(a.obra)):'')+(a.obs?lin('Observações',esc(a.obs)):'')+(c.v?lin('Valor estimado',brl(c.v)):'');
+ show('ok')}
+function textoInd(a){const c=calc(a),m=mq(a.mq)||{};
+ return `*Relatório de trabalho*\n\n*Operador:* ${opNome(a.op)}\n*Data:* ${dataBR(a.data)}\n*Máquina:* ${mqCod(a.mq)}${m.desc?' - '+m.desc:''}\n*Horário:* ${a.hi||''} às ${a.hf||'em andamento'} (${fmtHM(c.mi)})`+
+  (a.hmi!=null?`\n*Horímetro:* ${leit(a.hmi,a.hmf,1)}\n*Horas trabalhadas:* ${fmtH(c.h)}`:'')+
+  (a.kmi!=null?`\n*Odômetro:* ${leit(a.kmi,a.kmf,0)}\n*KM rodados:* ${fmtKm(c.k)}`:'')+
+  (a.obra?`\n*Obra/serviço:* ${a.obra}`:'')+(a.obs?`\n*Obs.:* ${a.obs}`:'')+(c.v?`\n*Valor estimado:* ${brl(c.v)}`:'')}
+async function enviarTextoInd(){const a=await get('apontamentos',okId);await enviarTexto(textoInd(a))}
+async function enviarTexto(t){const P=CAP();if(P&&P.Share){try{await P.Share.share({text:t,dialogTitle:'Enviar relatório'})}catch(e){}return}
+ if(navigator.share){try{await navigator.share({text:t});return}catch(e){}}
+ window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+async function enviarPDFInd(){const a=await get('apontamentos',okId);toast('Gerando PDF...');const c=calc(a),m=mq(a.mq)||{};
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=14;
+ doc.setFillColor(0,0,0);doc.rect(0,0,W,24,'F');logoPDF(doc,W-M-33,2.5,33);doc.setTextColor(255);doc.setFontSize(16);doc.text('Relatório de trabalho',M,11);
+ doc.setFontSize(10);doc.text(opNome(a.op)+'  ·  '+dataBR(a.data),M,18);doc.setTextColor(0);
+ const body=[['Operador',opNome(a.op)],['Data',dataBR(a.data)],['Máquina',mqCod(a.mq)+(m.desc?' - '+m.desc:'')],['Horário',(a.hi||'')+' às '+(a.hf||'em andamento')+'  ('+fmtHM(c.mi)+')']];
+ if(a.hmi!=null)body.push(['Horímetro',leitP(a.hmi,a.hmf,1)],['HORAS TRABALHADAS',fmtH(c.h)]);
+ if(a.kmi!=null)body.push(['Odômetro',leitP(a.kmi,a.kmf,0)],['KM RODADOS',fmtKm(c.k)]);
+ if(a.obra)body.push(['Obra / serviço',a.obra]);if(a.obs)body.push(['Observações',a.obs]);if(c.v)body.push(['Valor estimado',brl(c.v)]);
+ doc.autoTable({startY:32,body,theme:'grid',styles:{fontSize:11,cellPadding:3},columnStyles:{0:{fontStyle:'bold',cellWidth:55,fillColor:[243,244,246]}},
+  didParseCell:d=>{if(/TRABALHADAS|RODADOS/.test(d.row.raw[0])){d.cell.styles.fillColor=[227,179,36];d.cell.styles.fontStyle='bold';d.cell.styles.fontSize=13}},margin:{left:M,right:M}});
+ let y=doc.lastAutoTable.finalY+8;const fi=await fotoURL(a.fotoI),ff=await fotoURL(a.fotoF);
+ if(fi||ff){const fw=(W-2*M-6)/2,fh=fw*0.75;doc.setFontSize(12);doc.text('Fotos do painel',M,y);y+=3;
+  if(fi){try{doc.addImage(fi,'JPEG',M,y,fw,fh)}catch(e){}doc.setFontSize(9);doc.text('Inicial',M,y+fh+5)}
+  if(ff){try{doc.addImage(ff,'JPEG',M+fw+6,y,fw,fh)}catch(e){}doc.setFontSize(9);doc.text('Final',M+fw+6,y+fh+5)}y+=fh+12}
+ if(y>260){doc.addPage();y=30}y+=14;doc.line(M,y,M+75,y);doc.line(W-M-75,y,W-M,y);doc.setFontSize(9);doc.text('Operador',M+28,y+5);doc.text('Encarregado',W-M-48,y+5);
+ const nome=('relatorio_'+opNome(a.op)+'_'+a.data).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_')+'.pdf';
+ await baixar(nome,doc.output('blob'),'application/pdf')}
+function textoResumo(){const L=relCache;if(!L.length)return'';const T=totais(L);const umDia=periodo().de===periodo().ate;
+ const q=(h,k,tH,tK)=>[tH&&h!=null?fmtH(h):'',tK&&k!=null?fmtKm(k):''].filter(Boolean).join(' | ');
+ let t=`*${umDia?'Relatório de horas e km':'Extrato de horas e km'}*\n*Período:* ${periodoTxt()}\n${filtroTxt()}\n`;
+ for(const d of extrato(L)){t+=`\n*${diaSem(d.data)}, ${dataBR(d.data)}* — ${q(d.h,d.k,T.temH,T.temK)}\n`;
+  for(const it of d.itens){const a=it.a,c=it.c;t+=`• ${a.hi||''}–${a.hf||'aberto'} ${opNome(a.op)} | ${mqCod(a.mq)}: *+${q(c.h,c.k,1,1)||'-'}*`+(umDia?'':` (acum. ${q(it.aH,it.aK,T.temH,T.temK)})`)+(a.obra?`\n   ${a.obra}`:'')+'\n'}}
+ t+=`\n*TOTAL DO PERÍODO:* ${q(T.h,T.k,T.temH,T.temK)}`+(T.v?`\n*Valor estimado:* ${brl(T.v)}`:'');
+ if(Object.keys(T.porOp).length>1){t+='\n\n*Por operador:*';for(const[k,v]of Object.entries(T.porOp))t+=`\n• ${opNome(k)}: ${q(v.h,v.k,v.tH,v.tK)} (${v.dias.size} dia(s))`}
+ if(Object.keys(T.porMq).length>1){t+='\n\n*Por máquina:*';for(const[k,v]of Object.entries(T.porMq)){const m=mq(k)||{};t+=`\n• ${mqCod(k)}: ${q(v.h,v.k,usaH(m),usaKm(m))}`}}
+ return t}
+async function compartilhar(){const t=textoResumo();if(!t)return toast('Nada para enviar neste período');await enviarTexto(t)}
+function exportCSV(){const L=relCache;if(!L.length)return toast('Nada para exportar neste período');const{de,ate}=periodo();
+ const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
+ let s='Data;Operador;Máquina;Modelo;Obra;Hora início;Hora fim;Horas relógio;Horímetro inicial;Horímetro final;Horas;KM inicial;KM final;KM rodados;Valor;Observações\n';
+ L.forEach(a=>{const m=mq(a.mq)||{},k=calc(a);
+  s+=[c(dataBR(a.data)),c(opNome(a.op)),c(mqCod(a.mq)),c(m.desc),c(a.obra),c(a.hi),c(a.hf),n(k.mi!=null?+(k.mi/60).toFixed(2):null),n(a.hmi),n(a.hmf),n(k.h!=null?+k.h.toFixed(1):null),n(a.kmi),n(a.kmf),n(k.k!=null?+k.k.toFixed(1):null),n(k.v?+k.v.toFixed(2):null),c(a.obs)].join(';')+'\n'});
+ baixar('planilha_'+(de===ate?de:de+'_a_'+ate)+'.csv','﻿'+s,'text/csv')}
+async function backup(){const o={versao:2,gerado:new Date().toISOString()};for(const s of STORES)o[s]=await all(s);
+ baixar('backup_horas_'+hojeISO()+'.json',JSON.stringify(o),'application/json')}
+async function restaurar(inp){const f=inp.files[0];if(!f)return;if(!await confirmar('Restaurar o backup? Os registros do arquivo serão adicionados/atualizados neste celular.')){inp.value='';return}
+ try{const o=JSON.parse(await f.text());for(const s of STORES)for(const x of (o[s]||[]))await put(s,x);toast('Backup restaurado');renderCad()}catch(e){toast('Arquivo de backup inválido')}inp.value=''}
+
+/* ======== Início ======== */
+(async()=>{await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ $('hdrDate').textContent=new Date().toLocaleDateString('pt-BR');
+ await carregarCad();renderAp();setTimeout(()=>{try{ocrPreparar().catch(()=>{})}catch(e){}},2500);
+ if(!OPS.length&&!MQS.length){toast('Comece cadastrando máquinas e operadores');go('cad')}})();
+</script>
+</body>
+</html>
